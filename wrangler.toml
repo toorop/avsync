@@ -1,0 +1,12 @@
+name = "avsync"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+# Static site only: Cloudflare serves ./public, no Worker code.
+# custom_domain = true makes Cloudflare create the DNS record and the certificate for the subdomain.
+routes = [{ pattern = "avsync.dppst.com", custom_domain = true }]
+
+[assets]
+directory = "./public"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio-Video Sync Test: Check Bluetooth Headphone Lag Online</title>
+<meta name="description" content="Free online A/V sync test. A film clapperboard snaps shut on every clap: slide the picture until sound and image line up, and read your Bluetooth audio delay in milliseconds. Fixes for Windows, macOS, Linux, Android and iPhone.">
+<link rel="canonical" href="https://avsync.dppst.com/">
+<meta name="theme-color" content="#151515">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AV Sync Test">
+<meta property="og:title" content="Audio-video sync test: is your Bluetooth headset lagging?">
+<meta property="og:description" content="A clapperboard snaps shut on every clap. Slide the picture until they line up and read your audio delay in milliseconds. Runs in your browser, no tracking.">
+<meta property="og:url" content="https://avsync.dppst.com/">
+<meta property="og:image" content="https://avsync.dppst.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A black and white film clapperboard snapping shut, with the words Audio-video sync test">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Audio-video sync test: is your Bluetooth headset lagging?">
+<meta name="twitter:description" content="Measure your audio delay in milliseconds with a clapperboard. Free, in your browser.">
+<meta name="twitter:image" content="https://avsync.dppst.com/og.png">
+<link rel="preload" href="/fonts/BarlowCondensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebApplication","name":"AV Sync Test","url":"https://avsync.dppst.com/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (web browser)","description":"Measure the delay between sound and picture on your headphones or speakers with a clapperboard test, then fix it on your system.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"isAccessibleForFree":true,"inLanguage":"en","author":{"@type":"Person","name":"Stéphane Depierrepont","url":"https://github.com/toorop"},"codeRepository":"https://github.com/toorop/avsync"},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Why is my video out of sync with Bluetooth headphones?","acceptedAnswer":{"@type":"Answer","text":"Bluetooth audio usually adds 100 to 300 ms of delay. Video players hide it by delaying the picture by the latency the system reports. When the system reports a wrong value, often after a reconnection or a profile change, the picture runs ahead of the sound."}},
+{"@type":"Question","name":"How accurate is this test?","acceptedAnswer":{"@type":"Answer","text":"With the clapperboard, most people align sound and picture within 10 to 20 ms. The result also includes your screen's own delay, which is exactly what you see when you watch a video in the same browser."}},
+{"@type":"Question","name":"What delay is acceptable?","acceptedAnswer":{"@type":"Answer","text":"ITU-R BT.1359 puts the detection threshold at about 45 ms of sound ahead of the picture and about 125 ms of sound behind it. Under 40 ms either way is effectively perfect."}},
+{"@type":"Question","name":"Is any data collected?","acceptedAnswer":{"@type":"Answer","text":"No. The test runs entirely in your browser, with no cookies, no analytics and no third-party requests. Saved measurements stay in your browser's local storage."}}
+]}]}
+</script>
+<style>
+/* VOICE everyday tool, precise and calm
+   IDEA a film clapperboard: the slate that snaps shut on the clap, used on set to sync picture and sound
+   PICTURE a large slate whose striped clapstick snaps shut on each beat, with a red flash on impact
+   COLOUR white or near-black ground, slate black, chalk white, signal red for the result
+   TYPE Barlow Condensed 700 + Barlow
+   LAYOUT laptop: slate left, live result + slider + buttons right; phone: title, slate, result, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0f);--ink:light-dark(#111111,#f1f1ef);--mute:light-dark(#575757,#a5a5a5);--line:light-dark(#e3e3e0,#2a2a2d);--panel:light-dark(#f5f5f3,#17171a);--red:#e5322d;--chalk:#f3f3ee}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#111;--mute:#575757;--line:#e3e3e0;--panel:#f5f5f3}@media(prefers-color-scheme:dark){:root{--bg:#0e0e0f;--ink:#f1f1ef;--mute:#a5a5a5;--line:#2a2a2d;--panel:#17171a}}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:30px;margin-bottom:12px}
+h3{font-size:21px;margin:18px 0 4px}
+p{margin:0 0 12px}
+.lede{max-width:68ch;color:var(--mute);margin:10px 0 0;font-size:17px}
+.top{padding-bottom:12px}
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start;padding-top:12px}
+.fig{position:relative;aspect-ratio:4/3;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.slate-txt{font-family:"Barlow Condensed",sans-serif;font-weight:600;fill:var(--chalk)}
+.ctrl{display:flex;flex-direction:column;gap:14px}
+.result{display:flex;align-items:baseline;gap:8px;font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:1}
+#big{font-size:clamp(64px,9vw,104px);font-variant-numeric:tabular-nums}
+.result small{font-size:28px;color:var(--mute)}
+.result.warn #big{color:var(--red)}
+#verdict{margin:0;font-size:18px;font-weight:600}
+label{font-weight:600}
+.hint{margin:0;color:var(--mute);font-size:14px}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 16px/1 Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:18px;min-height:52px}
+.primary.on{background:var(--red);border-color:var(--red);color:#fff}
+.known{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:0}
+.known div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.known dt{font-size:13px;color:var(--mute)}
+.known dd{margin:0;font:700 26px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);border-top:1px solid var(--line);padding-top:clamp(22px,3vw,40px)}
+#tapbtn{width:100%;min-height:96px;font-size:22px;border-radius:14px;touch-action:manipulation}
+#tapbtn:disabled{opacity:.45;cursor:default}
+#tapstate{font-weight:600;margin:10px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right}
+.empty{color:var(--mute)}
+ul,ol{margin:0 0 12px;padding-left:1.2em}
+li{margin-bottom:8px}
+code{font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.os-note{color:var(--mute);font-size:14px;margin-bottom:8px}
+.panel[hidden]{display:none}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+footer p{margin:0}
+@media(max-width:760px){.main,.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>Audio-video sync test</h1>
+  <p class="lede">Is your Bluetooth headset lagging behind the picture? The clapperboard snaps shut at the exact moment your browser believes the clap leaves your headphones. Slide the picture until clap and snap land together: the number you get is the delay you see in YouTube and other browser videos.</p>
+</div></header>
+
+<main class="band main wrap">
+  <div class="fig">
+    <svg id="slate" viewBox="0 0 400 300" role="img" aria-label="Film clapperboard that snaps shut on every clap">
+      <defs>
+        <pattern id="st" width="44" height="30" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)">
+          <rect width="44" height="30" fill="#151515"/><rect width="22" height="30" fill="#f3f3ee"/>
+        </pattern>
+      </defs>
+      <rect x="34" y="276" width="340" height="10" rx="5" fill="#000" opacity=".12"/>
+      <rect x="24" y="110" width="352" height="166" rx="10" fill="#151515"/>
+      <rect x="24" y="110" width="352" height="6" fill="#2a2a2a"/>
+      <g stroke="#f3f3ee" stroke-opacity=".55" stroke-width="1.5">
+        <line x1="40" y1="170" x2="360" y2="170"/><line x1="40" y1="222" x2="360" y2="222"/>
+        <line x1="200" y1="128" x2="200" y2="222"/><line x1="200" y1="222" x2="200" y2="262"/>
+      </g>
+      <text class="slate-txt" x="44" y="140" font-size="13" opacity=".7">KNOWN TO BROWSER</text>
+      <text class="slate-txt" id="sKnown" x="44" y="164" font-size="26">—</text>
+      <text class="slate-txt" x="212" y="140" font-size="13" opacity=".7">TAKE</text>
+      <text class="slate-txt" id="sTake" x="212" y="164" font-size="26">0</text>
+      <text class="slate-txt" x="44" y="192" font-size="13" opacity=".7">PICTURE SHIFT</text>
+      <text class="slate-txt" id="sOff" x="44" y="214" font-size="24">0 ms</text>
+      <text class="slate-txt" x="212" y="192" font-size="13" opacity=".7">MODE</text>
+      <text class="slate-txt" id="sMode" x="212" y="214" font-size="24">Adjust</text>
+      <text class="slate-txt" x="44" y="250" font-size="15" opacity=".8">SOUND: YOUR OUTPUT</text>
+      <text class="slate-txt" id="sClock" x="212" y="250" font-size="15" opacity=".8"></text>
+      <rect x="24" y="82" width="352" height="28" fill="url(#st)" stroke="#151515" stroke-width="2"/>
+      <g id="stick" transform="rotate(0 28 82)">
+        <rect x="24" y="52" width="352" height="28" fill="url(#st)" stroke="#151515" stroke-width="2"/>
+      </g>
+      <circle cx="28" cy="81" r="7" fill="#8a8a8a" stroke="#151515" stroke-width="2"/>
+      <rect id="flash" x="24" y="110" width="352" height="166" rx="10" fill="#e5322d" opacity="0"/>
+    </svg>
+  </div>
+
+  <section class="ctrl" aria-live="polite" aria-label="Test controls">
+    <div class="result" id="resBox"><span id="big">0</span><small>ms</small></div>
+    <p id="verdict">Sound and picture together.</p>
+    <button id="go" class="primary">Start the clap</button>
+    <label for="off">Picture shift (how late the sound is)</label>
+    <input type="range" id="off" min="-100" max="500" step="5" value="0">
+    <div class="row">
+      <button id="m10">−10 ms</button><button id="p10">+10 ms</button><button id="zero">Reset to 0</button>
+    </div>
+    <p class="hint">Raise it while the clap comes after the snap. Watch the bottom edge of the clapstick: that is where the hit is sharpest.</p>
+    <dl class="known">
+      <div><dt>Latency your browser knows</dt><dd id="kKnown">—</dd></div>
+      <div><dt>Estimated total delay</dt><dd id="kTotal">—</dd></div>
+    </dl>
+    <button id="save">Save this measurement</button>
+  </section>
+</main>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>Rough check by tapping</h2>
+    <p>A second, rougher estimate. First tap on every clap (no picture), then on every snap of the clapstick (no sound). The difference between the two is the sound delay, give or take 30 ms. People keep time better on sound than on light, so trust the clapperboard for fine values.</p>
+    <button id="tapstart">Start tapping test</button>
+    <p id="tapstate">Ready. Use the Space bar or the big button.</p>
+    <button id="tapbtn" disabled>Tap here</button>
+    <div class="row" style="margin-top:10px"><button id="tapapply" hidden>Put this result on the slider</button></div>
+  </div>
+  <div>
+    <h2>Your measurements</h2>
+    <p class="hint" style="margin-bottom:8px">Kept in this browser only. Save one now and then to see whether the delay drifts over time.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>When</th><th class="n">Delay</th><th class="n">Known</th><th>Method</th></tr></thead>
+      <tbody id="log"></tbody>
+    </table></div>
+    <div class="row" style="margin-top:10px"><button id="clear">Clear measurements</button></div>
+  </div>
+</div></section>
+
+<section class="band" id="fix"><div class="wrap cols">
+  <div>
+    <h2>Reading your result</h2>
+    <ul>
+      <li><b>Between −40 and +40 ms</b>: nobody can tell. Your system reports the right latency and players compensate for it.</li>
+      <li><b>Over 100 ms</b>: your system reports a wrong latency, so browsers don't compensate. Typical symptom: YouTube drifts while a desktop player looks fine.</li>
+      <li><b>Negative</b>: the sound arrives before the picture. Rare, usually a display that adds a lot of delay (TV without game mode).</li>
+      <li>ITU-R BT.1359 puts the detection threshold at about 45 ms of sound early, and 125 ms of sound late.</li>
+    </ul>
+    <p><b>Calibrate first</b>: run the test once on wired headphones or built-in speakers. That number is your screen's own delay; anything the Bluetooth test adds on top comes from the headset path.</p>
+  </div>
+  <div>
+    <h2>Fix it on your system</h2>
+    <div class="tabs" role="tablist" aria-label="Operating system">
+      <button role="tab" id="t-windows" aria-controls="p-windows">Windows</button>
+      <button role="tab" id="t-mac" aria-controls="p-mac">macOS</button>
+      <button role="tab" id="t-linux" aria-controls="p-linux">Linux</button>
+      <button role="tab" id="t-android" aria-controls="p-android">Android</button>
+      <button role="tab" id="t-ios" aria-controls="p-ios">iPhone, iPad</button>
+    </div>
+    <p class="os-note" id="osnote"></p>
+    <div class="panel" role="tabpanel" id="p-windows" aria-labelledby="t-windows">
+      <ol>
+        <li>Turn the headphones off and on, or remove and re-pair them in Settings, Bluetooth &amp; devices.</li>
+        <li>Pick the stereo output, not the one named “Hands-Free” or “Headset”. Close apps that hold the microphone (calls, voice chat): they force the low-quality hands-free mode.</li>
+        <li>Restart the audio service in PowerShell run as administrator: <code>Restart-Service audiosrv -Force</code></li>
+        <li>Update the Bluetooth adapter driver from your PC or motherboard maker.</li>
+        <li>For local files, VLC can shift audio: Tools, Track Synchronization, Audio track synchronization.</li>
+      </ol>
+    </div>
+    <div class="panel" role="tabpanel" id="p-mac" aria-labelledby="t-mac" hidden>
+      <ol>
+        <li>Disconnect and reconnect the headphones from Control Centre, Bluetooth.</li>
+        <li>Restart the audio service in Terminal (it restarts by itself): <code>sudo killall coreaudiod</code></li>
+        <li>Restart Bluetooth: <code>sudo pkill bluetoothd</code></li>
+        <li>Close apps using the microphone: headsets drop to a lower-quality mode while it is in use.</li>
+        <li>For local files, IINA and VLC can shift audio by a set amount.</li>
+      </ol>
+    </div>
+    <div class="panel" role="tabpanel" id="p-linux" aria-labelledby="t-linux" hidden>
+      <ol>
+        <li>Browsers reach PipeWire through its PulseAudio layer. Restarting it often restores the right latency: <code>systemctl --user restart pipewire-pulse</code></li>
+        <li>If that is not enough, restart the whole stack: <code>systemctl --user restart pipewire wireplumber pipewire-pulse</code></li>
+        <li>Compare with mpv, which talks to PipeWire directly. Correct in mpv but late in the browser points at the reported latency, not the Bluetooth link.</li>
+        <li>Check the codec in use (SBC, AAC, aptX, LDAC): <code>pactl list sinks | grep bluez5.codec</code></li>
+        <li>As a last resort, declare an offset so apps compensate: <code>pactl set-port-latency-offset CARD PORT MICROSECONDS</code>, with names from <code>pactl list cards</code>.</li>
+        <li>On plain PulseAudio: <code>pulseaudio -k</code> restarts it.</li>
+      </ol>
+    </div>
+    <div class="panel" role="tabpanel" id="p-android" aria-labelledby="t-android" hidden>
+      <ol>
+        <li>Turn Bluetooth off and on, or forget and re-pair the headphones.</li>
+        <li>In Developer options, try another Bluetooth audio codec (SBC, AAC, aptX, LDAC) and test again.</li>
+        <li>Update the video app and the system: apps rely on the latency Android reports.</li>
+      </ol>
+    </div>
+    <div class="panel" role="tabpanel" id="p-ios" aria-labelledby="t-ios" hidden>
+      <ol>
+        <li>Turn off silent mode for this test: iOS mutes web audio while the ring switch is on silent.</li>
+        <li>Disconnect and reconnect the headphones, or forget and re-pair them in Settings, Bluetooth.</li>
+        <li>Restart the device if the delay stays after reconnecting.</li>
+      </ol>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>Why Bluetooth audio drifts</h2>
+    <p>Bluetooth headphones receive compressed audio in small packets, buffer it and decode it. That usually adds 100 to 300 ms, depending on the codec and the device. Low-latency codecs such as aptX Low Latency or LE Audio cut it a lot.</p>
+    <p>Video players don't remove that delay; they hide it. The system tells them how late the sound will be, and they hold each frame back by the same amount. When the reported value is wrong, the picture runs ahead. That happens after a reconnection, a codec or profile change, or a bug in the audio stack, which is why two players on the same machine can disagree.</p>
+  </div>
+  <div>
+    <h2>Questions</h2>
+    <h3>How accurate is it?</h3>
+    <p>With the clapperboard, most people align sound and picture within 10 to 20 ms. The result includes your screen's own delay, which is exactly what you see in a video in the same browser.</p>
+    <h3>Does it work on phones?</h3>
+    <p>Yes, in any recent browser. On iPhone and iPad, turn off silent mode first.</p>
+    <h3>Is any data collected?</h3>
+    <p>No. Everything runs in your browser: no cookies, no analytics, no third-party requests. Measurements stay in your browser's local storage. Details on the <a href="/legal/">legal and privacy page</a>.</p>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p>Built by <a href="https://github.com/toorop">Stéphane Depierrepont</a>, independent developer. Have a project in mind? <a href="https://dppst.com">dppst.com</a></p>
+  <p><a href="https://github.com/toorop/avsync">Source on GitHub</a> · <a href="/legal/">Legal and privacy</a></p>
+</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const PERIOD = 1.0, OPEN = -28, PHASE_BEATS = 14, SKIP = 3;
+const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+let ctx = null, noise = null, timer = null, running = false, nextT = 0;
+let beats = [], mode = 'sync', take = 0, lastShown = -1, lastKnownAt = 0;
+let off = Number(load('avsync.off')) || 0;
+let log = [];
+try { log = JSON.parse(load('avsync.log') || '[]'); if (!Array.isArray(log)) log = []; } catch (e) { log = []; }
+let tap = null, tapResult = null, clearArmed = false;
+
+function knownMs() { return ctx ? Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000) : null; }
+
+function ensureCtx() {
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const sr = ctx.sampleRate, len = Math.floor(sr * 0.04);
+  noise = ctx.createBuffer(1, len, sr);
+  const d = noise.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.006));
+}
+
+function clap(T) {
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = noise; g.gain.value = 0.9; s.connect(g); g.connect(ctx.destination); s.start(T);
+  const o = ctx.createOscillator(), og = ctx.createGain();
+  o.frequency.value = 1200; og.gain.setValueAtTime(0.3, T); og.gain.exponentialRampToValueAtTime(0.0001, T + 0.04);
+  o.connect(og); og.connect(ctx.destination); o.start(T); o.stop(T + 0.05);
+}
+
+function tick() {
+  while (nextT < ctx.currentTime + 0.25) {
+    if (tap && mode === 'tapA' && nextT >= tap.phaseEnd) { mode = 'tapV'; tap.phaseEnd = nextT + PHASE_BEATS * PERIOD; }
+    else if (tap && mode === 'tapV' && nextT >= tap.phaseEnd) { finishTap(); }
+    const b = { T: nextT, a: mode !== 'tapV', v: mode !== 'tapA' };
+    if (b.a) clap(nextT);
+    beats.push(b);
+    nextT += PERIOD;
+  }
+  beats = beats.filter(b => b.T > ctx.currentTime - 2);
+}
+
+// Audio-context time to page clock, as the browser believes the sound leaves the output device
+function mapper() {
+  const ts = ctx.getOutputTimestamp ? ctx.getOutputTimestamp() : null;
+  if (ts && ts.performanceTime > 0 && ts.contextTime > 0) return T => ts.performanceTime + (T - ts.contextTime) * 1000;
+  const now = performance.now(), ct = ctx.currentTime, lat = (ctx.baseLatency || 0) + (ctx.outputLatency || 0);
+  return T => now + (T - ct + lat) * 1000;
+}
+
+function frame(now) {
+  if (!running) return;
+  const at = mapper(), shift = mode === 'sync' ? off : 0;
+  let last = -Infinity, next = Infinity;
+  for (const b of beats) {
+    if (!b.v) continue;
+    const t = at(b.T) + shift;
+    if (t <= now && t > last) last = t;
+    if (t > now && t < next) next = t;
+  }
+  if (last !== lastShown && last > -Infinity) { lastShown = last; take++; $('sTake').textContent = String(take); }
+  const since = now - last, dt = next - now;
+  let a = OPEN, f = 0;
+  if (mode !== 'tapA') {
+    if (since < 90) { a = 0; f = 1 - since / 90; }
+    else if (dt < 140) a = OPEN * (dt / 140) ** 2;
+    else a = OPEN * Math.min(1, (since - 90) / 220);
+  }
+  $('stick').setAttribute('transform', `rotate(${a.toFixed(2)} 28 82)`);
+  $('flash').setAttribute('opacity', (f * 0.8).toFixed(2));
+  if (now - lastKnownAt > 500) { lastKnownAt = now; showKnown(); }
+  requestAnimationFrame(frame);
+}
+
+function start() {
+  ensureCtx();
+  ctx.resume().catch(() => {});
+  nextT = ctx.currentTime + 0.4; beats = []; take = 0; lastShown = -1;
+  timer = setInterval(tick, 40); running = true;
+  $('go').textContent = 'Stop'; $('go').classList.add('on');
+  requestAnimationFrame(frame);
+}
+
+function stop() {
+  clearInterval(timer); running = false;
+  if (tap) { tap = null; mode = 'sync'; setTapUI('Test stopped.'); }
+  $('go').textContent = 'Start the clap'; $('go').classList.remove('on');
+  $('stick').setAttribute('transform', 'rotate(0 28 82)'); $('flash').setAttribute('opacity', '0');
+}
+
+function verdictFor(v) {
+  if (Math.abs(v) <= 40) return 'Sound and picture together.';
+  return v > 0 ? `The sound arrives ${v} ms after the picture.` : `The sound arrives ${-v} ms before the picture.`;
+}
+
+function showOff() {
+  $('off').value = String(off); $('big').textContent = String(off);
+  $('verdict').textContent = verdictFor(off);
+  $('resBox').classList.toggle('warn', off > 100 || off < -45);
+  $('sOff').textContent = `${off} ms`;
+  showKnown(); store('avsync.off', String(off));
+}
+
+function showKnown() {
+  const k = knownMs();
+  $('kKnown').textContent = k === null ? '—' : `${k} ms`;
+  $('sKnown').textContent = k === null ? '—' : `${k} ms`;
+  $('kTotal').textContent = k === null ? '—' : `${k + off} ms`;
+  $('sClock').textContent = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
+
+function setOff(v) { off = Math.max(-100, Math.min(500, Math.round(v / 5) * 5)); showOff(); }
+
+function renderLog() {
+  $('log').innerHTML = log.length ? log.slice().reverse().map(r => {
+    const when = new Date(r.t).toLocaleString(undefined, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const k = Number.isFinite(r.known) ? `${r.known} ms` : '—';
+    return `<tr><td>${when}</td><td class="n">${Number(r.off)} ms</td><td class="n">${k}</td><td>${r.how === 'tap' ? 'Tapping' : 'Slider'}</td></tr>`;
+  }).join('') : '<tr><td colspan="4" class="empty">No measurements yet. Start the clap, adjust, then save.</td></tr>';
+}
+
+function addLog(v, how) {
+  log.push({ t: Date.now(), off: v, known: knownMs(), how });
+  store('avsync.log', JSON.stringify(log)); renderLog();
+}
+
+function setTapUI(msg) {
+  $('tapstate').textContent = msg;
+  $('tapbtn').disabled = !tap;
+  $('sMode').textContent = !tap ? 'Adjust' : mode === 'tapA' ? 'Sound only' : 'Picture only';
+}
+
+function startTap() {
+  if (!running) start();
+  tap = { A: [], V: [], phaseEnd: nextT + PHASE_BEATS * PERIOD };
+  mode = 'tapA'; tapResult = null; $('tapapply').hidden = true;
+  setTapUI(`Step 1 of 2: tap on every clap (${PHASE_BEATS} claps, the board stays open).`);
+}
+
+function onTap(t) {
+  if (!tap || !ctx) return;
+  const at = mapper(), key = mode === 'tapA' ? 'A' : 'V';
+  let best = null;
+  for (const b of beats) {
+    if (key === 'A' ? !b.a : !b.v) continue;
+    const d = t - at(b.T);
+    if (best === null || Math.abs(d) < Math.abs(best)) best = d;
+  }
+  if (best !== null && Math.abs(best) < 450) tap[key].push(best);
+  const n = tap[key].length;
+  setTapUI(key === 'A' ? `Step 1 of 2: sound only, ${n} tap(s).` : `Step 2 of 2: tap when the board snaps shut (no sound), ${n} tap(s).`);
+}
+
+function mean(xs) { return xs.reduce((s, x) => s + x, 0) / xs.length; }
+
+function finishTap() {
+  const A = tap.A.slice(SKIP), V = tap.V.slice(SKIP);
+  tap = null; mode = 'sync';
+  if (A.length < 5 || V.length < 5) { setTapUI('Not enough taps in one of the two steps. Try again.'); return; }
+  tapResult = Math.round((mean(A) - mean(V)) / 5) * 5;
+  setTapUI(`Result: the sound arrives ${tapResult} ms after the picture (${A.length} + ${V.length} taps kept).`);
+  $('tapapply').hidden = false;
+  addLog(tapResult, 'tap');
+}
+
+// Operating system tabs, opened on the visitor's own system
+const OS = ['windows', 'mac', 'linux', 'android', 'ios'];
+const NAMES = { windows: 'Windows', mac: 'macOS', linux: 'Linux', android: 'Android', ios: 'iPhone or iPad' };
+function detectOS() {
+  const ua = navigator.userAgent || '', p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  if (/Android/i.test(ua)) return 'android';
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(p) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Win/i.test(p) || /Windows/i.test(ua)) return 'windows';
+  if (/Mac/i.test(p) || /Mac OS X/i.test(ua)) return 'mac';
+  if (/Linux|CrOS|X11/i.test(p + ua)) return 'linux';
+  return null;
+}
+function selectOS(id) {
+  for (const o of OS) {
+    const on = o === id;
+    $('t-' + o).setAttribute('aria-selected', String(on));
+    $('t-' + o).tabIndex = on ? 0 : -1;
+    $('p-' + o).hidden = !on;
+  }
+}
+const mine = detectOS();
+$('osnote').textContent = mine ? `Detected system: ${NAMES[mine]}. The other tabs are one click away.` : 'Pick your system.';
+OS.forEach((o, i) => {
+  $('t-' + o).addEventListener('click', () => selectOS(o));
+  $('t-' + o).addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const n = OS[(i + (e.key === 'ArrowRight' ? 1 : OS.length - 1)) % OS.length];
+    selectOS(n); $('t-' + n).focus();
+  });
+});
+selectOS(mine || 'windows');
+
+$('go').addEventListener('click', () => { running ? stop() : start(); });
+$('off').addEventListener('input', e => setOff(Number(e.target.value)));
+$('m10').addEventListener('click', () => setOff(off - 10));
+$('p10').addEventListener('click', () => setOff(off + 10));
+$('zero').addEventListener('click', () => setOff(0));
+$('save').addEventListener('click', () => addLog(off, 'slider'));
+$('tapstart').addEventListener('click', startTap);
+$('tapbtn').addEventListener('pointerdown', e => { e.preventDefault(); onTap(e.timeStamp); });
+$('tapapply').addEventListener('click', () => { if (tapResult !== null) setOff(tapResult); });
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || e.repeat || !tap) return;
+  e.preventDefault(); onTap(e.timeStamp);
+});
+$('clear').addEventListener('click', () => {
+  if (!clearArmed) { clearArmed = true; $('clear').textContent = 'Click again to clear'; setTimeout(() => { clearArmed = false; $('clear').textContent = 'Clear measurements'; }, 4000); return; }
+  clearArmed = false; log = []; store('avsync.log', '[]'); renderLog(); $('clear').textContent = 'Clear measurements';
+});
+
+showOff(); renderLog();
+}
+</script>
+</body>
+</html>
